@@ -1,0 +1,76 @@
+# Pipeline Configuration for Paimon Data Ingestion with Ray Sink
+#
+# This file controls the end-to-end ingestion behavior: source data location,
+# target Paimon table schema, Ray cluster settings, and write parameters.
+
+# --- Source Data ---
+source:
+  # Path to the input data file or directory.
+  # Supports JSON Lines (.jsonl), CSV, and Parquet formats.
+  path: "data/sample/data.jsonl"
+
+  # Format of the source data. One of: jsonl, csv, parquet
+  format: "jsonl"
+
+  # Number of parallel Ray tasks for reading source data.
+  read_concurrency: 2
+
+# --- Paimon Catalog ---
+catalog:
+  # Catalog backend type: "filesystem" or "rest"
+  metastore: "filesystem"
+
+  # Warehouse root path on the local or remote filesystem.
+  warehouse: "/tmp/paimon_warehouse"
+
+  # For REST catalogs only:
+  # uri: "http://localhost:8080"
+  # token_provider: "bear"
+  # token: "my-secret-token"
+
+# --- Target Table ---
+table:
+  # Fully qualified table name: <database>.<table>
+  name: "default.ingestion_demo"
+
+  # Table schema as a list of columns with PyArrow-compatible types.
+  schema:
+    - name: "id"
+      type: "int64"
+    - name: "name"
+      type: "string"
+    - name: "category"
+      type: "string"
+    - name: "value"
+      type: "float64"
+    - name: "score"
+      type: "int64"
+    - name: "timestamp"
+      type: "timestamp[s]"
+
+  # Primary key columns. Leave empty for append-only tables.
+  primary_keys:
+    - "id"
+
+  # Number of buckets for write parallelism and data distribution.
+  bucket_count: 4
+
+# --- Ray Cluster ---
+ray:
+  # Number of CPUs for the local Ray cluster.
+  # Set to null to use all available CPUs.
+  num_cpus: 4
+
+  # If true, reuse an existing Ray cluster instead of starting a new one.
+  ignore_reinit_error: true
+
+# --- Write Settings ---
+write:
+  # Number of parallel Ray tasks for writing data.
+  concurrency: 2
+
+  # CPUs allocated per write task.
+  num_cpus_per_task: 1
+
+  # Whether to overwrite existing table data (true) or append (false).
+  overwrite: false
